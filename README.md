@@ -1,5 +1,5 @@
 
-# GZML Visual Tools  - v0.5.0 beta Is Now Live! 
+# GZML Visual Tools  - v0.9 alpha is LIVE!!! Run those update commands! 
 <img width="1006" height="575" alt="Screenshot_03-Jun_16-25-03_19526" src="https://github.com/user-attachments/assets/3a673a04-c439-414e-b151-52d87a3b3d02" />
 
 
@@ -10,12 +10,15 @@ The project was originally built for my own desktop workflow but has since grown
 Using the tray menu, users can:
 
 - Switch animation presets
+- Switch entire system themes
 - Apply wallpaper effects
 - Adjust blur intensity
 - Adjust border sizes
 - Import custom presets
 - Reload Hyprland
 - Manage visual settings from a single location
+- MORE TO COME!!!
+- Now supports hyprimate plugin and custom animations/shaders. (installer includes dependancies)
 
 Most functionality is handled through small, readable scripts that can easily be modified or expanded by users.
 
@@ -60,7 +63,7 @@ Load and switch between Hyprland animation presets directly from the tray.
 
 ### 🖼 Wallpaper Effects
 
-Apply ImageMagick-powered wallpaper effects directly from the tray.
+Apply Noctalia v5, ImageMagick, awww powered wallpaper effects directly from the tray!
 
 Current effects include:
 
@@ -87,24 +90,7 @@ Wallpaper effects are self-contained scripts and can easily be modified, replace
 
 # Wallpaper Handler Support
 
-Wallpaper effects default to Noctalia Shell.
-
-Each wallpaper effect script contains handler lines similar to:
-
-```bash
-# Noctalia / Quickshell
-qs -p "$QS_DIR" ipc call wallpaper set "$wallpaper_output" "$focused_monitor"
-
-# AWWW
-# awww img --outputs "$focused_monitor" "$wallpaper_output"
-```
-
-If you use AWWW instead of Noctalia:
-
-1. Comment out the Noctalia line.
-2. Uncomment the AWWW line.
-
-This keeps wallpaper effects portable across different Hyprland setups.
+Wallpaper effects now are compatiable across Noctalia v5,imagemagik, and aww!
 
 ---
 <img width="1174" height="990" alt="Screenshot_25-May_23-09-16_31430" src="https://github.com/user-attachments/assets/4e2cd2aa-bdf1-4a3a-8a9d-063aff630b16" />
@@ -170,16 +156,16 @@ Supports:
 
 GZML Visual Tools was designed around the newer Hyprland Lua configuration system.
 
-To enable Blur and Animation Controls, add the following lines at the end your normal decoration configuration file/s has loaded(place both in both files if seperate animation and decoration files exsist).
+To enable Blur and Animation Controls, add the following lines at the end of each configuration file/s(place both in both files if you choose but you will loose some control).
 Example:
 
 ```lua
-Animations:
+Animations.lua:
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")
 
-Decorations:
-dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")
+Decorations.lua:
+dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/aniamtion.lua")
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")
 
 Place both at the end of the above file/s
@@ -191,6 +177,12 @@ Place both at the end of the above file/s
 
 Example using the Hyprland Lua startup system:
 
+run("gzml-visual-tools")
+
+
+different example (older logic)
+
+
 ```lua
 hl.on("hyprland.start", function()
    hl.exec_cmd("pgrep -f gzml-visual-tools >/dev/null || gzml-visual-tools")
@@ -199,7 +191,6 @@ hl.on("hyprland.start", function()
 end)
 ```
 
-Future installer releases will automatically create a launcher command, eliminating the need for manual path editing.
 
 
 
@@ -224,7 +215,7 @@ The goal is:
 
 My name is J (zer0-j89).
 
-I am primarily a mycologist and technology enthusiast who began my Linux journey with Arch Linux roughly six months ago.
+I am primarily a mycologist and technology enthusiast who began my Linux journey Arch Linux right out the gate snd fell in love ever since.
 
 GZML Visual Tools started as a personal learning project to explore:
 
@@ -242,7 +233,7 @@ This project remains a work in progress and will continue evolving as I learn.
 
 ```text
 GZML Visual Tools
-Version: 0.35
+Version: 0.9 alpha
 Author: zer0-j89
 Status: Work In Progress
 ```
@@ -274,6 +265,13 @@ cd Hyprland-Visual-Gzml
 chmod +x installer/install.sh
 ./installer/install.sh
 ```
+To update type:
+```
+gzml-visual-tools-update 
+```
+Directly in your terminal if your version doesn't match the repo header version. 
+
+***Note if installed prior to beta v0.5.5 you will need to run the original repo clone line above before the updater will work. 
 
 # License
 
@@ -290,3 +288,5 @@ Until an official license is chosen, please provide credit to the original proje
 5/26/26 - Fixed animations path in gzml-tray.py had accidently left testing logic to my personal system.
 
 5/29/26 - v0.35 now live! fixed a bunch of logic + added notifications to the users terminal as checks. - Added several new animations including QuantumDrift and PopSlideNstall
+
+6/3/26 - Beta is now live!! New features and logic changes + more animations!
