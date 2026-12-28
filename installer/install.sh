@@ -8,14 +8,13 @@ APP_NAME="GZML Visual Tools"
 INSTALL_DIR="$HOME/.local/share/gzml-visual-tools"
 CONFIG_DIR="$HOME/.config/gzml-visual-tools"
 BIN_DIR="$HOME/.local/bin"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/gzml-visual-tools"
 
 NOCTALIA_URL="https://github.com/noctalia-dev/noctalia.git"
 HYPRIMATE_URL="https://github.com/JustinBacher/hyprimate"
 
-NOCTALIA_COMMIT_FILE="$STATE_DIR/noctalia-installed-commit"
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+NOCTALIA_INSTALLED=0
 
 # ------------------------------------------------------------
 # General helpers
@@ -26,7 +25,7 @@ info() {
 }
 
 warn() {
-    printf '\nWARNING: %s\n' "$1"
+    printf '\nNOTICE: %s\n' "$1"
 }
 
 ask_yes_no() {
@@ -48,46 +47,92 @@ command_exists() {
 }
 
 # ------------------------------------------------------------
-# Arch package checks
+# Package version checks
 #
-# Installed package versions are compared with the versions
-# in the locally synced Pacman repository databases.
-#
-# This deliberately does NOT run pacman -Sy.
+# Uses existing synchronized Pacman databases.
+# Does not run pacman -Sy or update the whole system.
+# Supports official repository and AUR packages.
 # ------------------------------------------------------------
 
 get_installed_package_version() {
     pacman -Q "$1" 2>/dev/null | awk '{print $2}'
 }
 
-get_repo_package_version() {
+get_pacman_version() {
     pacman -Si "$1" 2>/dev/null |
-        awk -F ': ' '/^Version[[:space:]]*:/ {print $2; exit}'
+        awk -F ': +' '/^Version[[:space:]]*:/ {print $2; exit}'
+}
+
+get_aur_version() {
+    if ! command_exists yay; then
+        return 1
+    fi
+
+    yay -Si "$1" 2>/dev/null |
+        awk -F ': +' '/^Version[[:space:]]*:/ {print $2; exit}'
+}
+
+get_available_package_version() {
+    local package="$1"
+    local version
+
+    version="$(get_pacman_version "$package" || true)"
+
+    if [[ -n "$version" ]]; then
+        printf '%s\n' "$version"
+        return 0
+    fi
+
+    version="$(get_aur_version "$package" || true)"
+
+    if [[ -n "$version" ]]; then
+        printf '%s\n' "$version"
+        return 0
+    fi
+
+    return 1
+}
+
+install_or_update_package() {
+    local package="$1"
+
+    if [[ -n "$(get_pacman_version "$package" || true)" ]]; then
+        sudo pacman -S --needed "$package"
+        return $?
+    fi
+
+    if command_exists yay && [[ -n "$(get_aur_version "$package" || true)" ]]; then
+        yay -S --needed "$package"
+        return $?
+    fi
+
+    return 1
 }
 
 ensure_package() {
     local package="$1"
     local description="${2:-$1}"
     local installed_version
-    local repo_version
+    local available_version
 
     installed_version="$(get_installed_package_version "$package" || true)"
-    repo_version="$(get_repo_package_version "$package" || true)"
+    available_version="$(get_available_package_version "$package" || true)"
 
+    # Missing package
     if [[ -z "$installed_version" ]]; then
         echo
         echo "$description is not installed."
 
-        if [[ -z "$repo_version" ]]; then
-            warn "The package is not available in the locally synced Pacman databases."
-            echo "Refresh your package databases manually and run the installer again."
+        if [[ -z "$available_version" ]]; then
+            warn "No available package version could be found for $description."
+            echo "Check your package sources and try again."
             return 1
         fi
 
-        echo "Available repository version: $repo_version"
+        echo "Available version: $available_version"
 
         if ask_yes_no "Would you like to install $description?"; then
-            sudo pacman -S --needed "$package"
+            install_or_update_package "$package"
             return $?
         fi
 
@@ -95,29 +140,31 @@ ensure_package() {
         return 1
     fi
 
-    if [[ -z "$repo_version" ]]; then
-        warn "Could not verify the current repository version of $description."
+    # Installed, but no repository metadata available
+    if [[ -z "$available_version" ]]; then
+        warn "The installed version of $description could not be compared with an available package version."
         echo "Installed version: $installed_version"
-        echo "The package will be left unchanged."
-
+        echo "Your installation will remain unchanged."
         return 1
     fi
 
-    if [[ "$installed_version" == "$repo_version" ]]; then
+    # Current package
+    if [[ "$installed_version" == "$available_version" ]]; then
         return 0
     fi
 
+    # Outdated package
     echo
-    echo "$description does not match the current synced repository version."
+    echo "An update is available for $description."
     echo "Installed version: $installed_version"
-    echo "Repository version: $repo_version"
+    echo "Available version: $available_version"
 
     if ask_yes_no "Would you like to update $description?"; then
-        sudo pacman -S --needed "$package"
+        install_or_update_package "$package"
         return $?
     fi
 
-    echo "Leaving $description unchanged."
+    echo "Keeping the installed version of $description."
     return 1
 }
 
@@ -142,12 +189,12 @@ check_runtime_packages() {
     ensure_package python "Python" || true
     ensure_package python-gobject "Python GObject bindings" || true
     ensure_package gtk3 "GTK3" || true
-    ensure_package libappindicator-gtk3 "AppIndicator support" || true
+    ensure_package libappindicator "AppIndicator support" || true
     ensure_package jq "jq" || true
     ensure_package libnotify "libnotify" || true
 
     echo
-    echo "Runtime package checks complete."
+    echo "Runtime dependency checks complete."
 }
 
 # ------------------------------------------------------------
@@ -157,26 +204,46 @@ check_runtime_packages() {
 check_wallust() {
     info "Checking wallust..."
 
-    ensure_package wallust "wallust" || true
+    ensure_package wallust "Wallust" || true
 }
 
 # ------------------------------------------------------------
-# Noctalia
+# Noctalia v5
 #
-# Source is cloned into a temporary directory.
-# No permanent GZML-specific Noctalia source directory is made.
+# Supports existing installations in /usr/bin and
+# /usr/local/bin.
 #
-# Installation uses Noctalia's normal upstream install flow
-# and default installation prefix.
+# Existing GZML source modifications are carried into a
+# temporary upstream checkout before building.
+#
+# The user's original source checkout is never modified.
 # ------------------------------------------------------------
 
-find_noctalia_executable() {
-    local executable
+find_noctalia_executables() {
+    local found=0
+    local path
 
-    executable="$(command -v noctalia 2>/dev/null || true)"
+    for path in /usr/local/bin/noctalia /usr/bin/noctalia; do
+        if [[ -x "$path" ]]; then
+            printf '%s\n' "$path"
+            found=1
+        fi
+    done
 
-    if [[ -n "$executable" ]]; then
-        readlink -f "$executable"
+    return 0
+}
+
+get_noctalia_version() {
+    local executable="$1"
+
+    "$executable" --version 2>/dev/null | head -n 1
+}
+
+get_noctalia_commit_from_version() {
+    local version="$1"
+
+    if [[ "$version" =~ ge([0-9a-fA-F]{7,40}) ]]; then
+        printf '%s\n' "${BASH_REMATCH[1]}"
         return 0
     fi
 
@@ -185,133 +252,227 @@ find_noctalia_executable() {
 
 check_noctalia() {
     local upstream_commit
-    local installed_commit
     local executable
+    local version
+    local installed_commit
+    local found=0
 
-    info "Checking Noctalia..."
+    info "Checking Noctalia v5..."
 
-    executable="$(find_noctalia_executable || true)"
-    upstream_commit="$(get_upstream_commit "$NOCTALIA_URL" || true)"
+    executable="$(find_noctalia_executables)"
 
     if [[ -z "$executable" ]]; then
         echo
-        echo "Noctalia is not installed."
+        echo "Noctalia v5 is not installed."
+        echo "It provides desktop panels, widgets, controls, and wallpaper functionality alongside Hyprland."
 
-        if ask_yes_no "Would you like to install Noctalia?"; then
-            install_noctalia
-            return $?
+        if ask_yes_no "Would you like to install Noctalia v5?"; then
+            if install_noctalia; then
+                NOCTALIA_INSTALLED=1
+                return 0
+            fi
+            return 1
         fi
 
         echo "Noctalia will not be installed."
         return 1
     fi
 
-    if [[ -z "$upstream_commit" ]]; then
-        warn "Could not retrieve the current Noctalia upstream commit."
-        echo "Installed executable: $executable"
+    NOCTALIA_INSTALLED=1
+
+    echo "Detected Noctalia installation:"
+    while IFS= read -r path; do
+        [[ -n "$path" ]] || continue
+        version="$(get_noctalia_version "$path" || true)"
+        printf '  %s' "$path"
+        [[ -n "$version" ]] && printf ' (%s)' "$version"
+        echo
+        found=1
+    done <<< "$executable"
+
+    if (( found == 0 )); then
+        return 0
+    fi
+
+    # Use the first executable in PATH order for version checks.
+    executable="$(command -v noctalia 2>/dev/null || true)"
+
+    if [[ -z "$executable" ]]; then
+        executable="$(printf '%s\n' "$executable" | head -n 1)"
+    fi
+
+    version="$(get_noctalia_version "$executable" || true)"
+
+    if [[ ! "$version" =~ (^|[[:space:]])v?5\. ]]; then
+        warn "The detected Noctalia executable does not identify itself as Noctalia v5."
+        echo "Detected version: ${version:-Unknown}"
         echo "Noctalia will be left unchanged."
         return 1
     fi
 
-    if [[ ! -f "$NOCTALIA_COMMIT_FILE" ]]; then
-        echo
-        echo "Noctalia is installed, but its installed build commit cannot be verified."
-        echo "Installed executable: $executable"
-        echo "Current upstream commit: $upstream_commit"
-        echo
-        echo "This installation does not have the commit record created by this installer."
+    installed_commit="$(get_noctalia_commit_from_version "$version" || true)"
+    upstream_commit="$(get_upstream_commit "$NOCTALIA_URL" || true)"
 
-        if ask_yes_no "Would you like to rebuild and install the current upstream version?"; then
-            install_noctalia
-            return $?
-        fi
-
-        echo "Leaving Noctalia unchanged."
+    if [[ -z "$upstream_commit" ]]; then
+        warn "The latest Noctalia v5 version could not be checked."
+        echo "Installed version: $version"
+        echo "Your installation will remain unchanged."
         return 1
     fi
 
-    installed_commit="$(cat "$NOCTALIA_COMMIT_FILE")"
+    if [[ -z "$installed_commit" ]]; then
+        warn "The installed Noctalia build does not expose a verifiable source commit."
+        echo "Installed version: $version"
+        echo "Your installation will remain unchanged."
+        return 1
+    fi
 
-    if [[ "$installed_commit" == "$upstream_commit" ]]; then
+    if [[ "${installed_commit,,}" == "${upstream_commit,,}" ]]; then
         return 0
     fi
 
     echo
-    echo "Your Noctalia installation does not match the current upstream commit."
-    echo "Installed commit: $installed_commit"
-    echo "Current upstream: $upstream_commit"
+    echo "A newer Noctalia v5 build is available."
+    echo "Installed version: $version"
+    echo "Installed commit:  $installed_commit"
+    echo "Latest upstream:   $upstream_commit"
 
-    if ask_yes_no "Would you like to update Noctalia?"; then
+    if ask_yes_no "Would you like to update Noctalia v5?"; then
         install_noctalia
         return $?
     fi
 
-    echo "Leaving Noctalia unchanged."
+    echo "Keeping your current Noctalia installation."
     return 1
 }
 
-install_noctalia() {
+install_noctalia() (
+    set -Eeuo pipefail
+
     local build_dir
     local upstream_commit
+    local local_source="/mnt/zero_500gb/Projects/noctalia-gzml"
+    local source_commit=""
+    local source_patch=""
+    local installed_version=""
+    local installed_commit=""
+    local executable=""
 
-    info "Preparing the Noctalia upstream build..."
+    info "Preparing Noctalia v5..."
 
-    if ! command_exists git || ! command_exists just; then
-        echo "Noctalia requires git and just to build."
-
+    if ! command_exists git; then
         ensure_package git "Git" || true
+    fi
+
+    if ! command_exists just; then
         ensure_package just "Just command runner" || true
     fi
 
     if ! command_exists git || ! command_exists just; then
-        warn "Git or just is still unavailable. Noctalia cannot be built."
+        warn "Git and Just are required to build Noctalia."
         return 1
     fi
 
     upstream_commit="$(get_upstream_commit "$NOCTALIA_URL" || true)"
 
     if [[ -z "$upstream_commit" ]]; then
-        warn "Could not retrieve the current Noctalia upstream commit."
+        warn "Could not retrieve the latest Noctalia upstream version."
         return 1
+    fi
+
+    # Preserve a local customization only when its source
+    # commit matches the currently installed binary.
+    executable="$(command -v noctalia 2>/dev/null || true)"
+
+    if [[ -n "$executable" ]]; then
+        installed_version="$(get_noctalia_version "$executable" || true)"
+        installed_commit="$(get_noctalia_commit_from_version "$installed_version" || true)"
+    fi
+
+    if [[ -d "$local_source/.git" ]]; then
+        source_commit="$(git -C "$local_source" rev-parse HEAD 2>/dev/null || true)"
+
+        if [[ -n "$installed_commit" &&
+              -n "$source_commit" &&
+              "$source_commit" == "$installed_commit" ]]; then
+
+            source_patch="$(mktemp)"
+
+            if ! git -C "$local_source" diff --binary HEAD > "$source_patch"; then
+                warn "Could not safely prepare your Noctalia customization."
+                rm -f "$source_patch"
+                return 1
+            fi
+
+            if [[ -s "$source_patch" ]]; then
+                echo "A local Noctalia customization was detected."
+                echo "It will be carried into the temporary update build."
+            fi
+        elif [[ -n "$installed_commit" ]]; then
+            warn "The installed Noctalia build does not match the available local source checkout."
+            echo "The update cannot safely preserve your local customization."
+            return 1
+        fi
     fi
 
     build_dir="$(mktemp -d)"
 
-    cleanup_noctalia_build() {
+    cleanup_noctalia() {
         rm -rf "$build_dir"
+        [[ -n "$source_patch" ]] && rm -f "$source_patch"
     }
 
-    trap cleanup_noctalia_build RETURN
+    trap cleanup_noctalia EXIT
 
-    echo "Cloning official Noctalia upstream..."
+    echo
+    echo "Downloading the official Noctalia v5 source..."
     echo "Repository: $NOCTALIA_URL"
     echo "Branch: main"
 
     if ! git clone --depth 1 --branch main "$NOCTALIA_URL" "$build_dir/noctalia"; then
-        warn "Could not clone Noctalia."
+        warn "Could not download Noctalia."
         return 1
     fi
 
     local_build_commit="$(git -C "$build_dir/noctalia" rev-parse HEAD)"
 
     if [[ "$local_build_commit" != "$upstream_commit" ]]; then
-        warn "The cloned Noctalia commit does not match the upstream commit checked earlier."
+        warn "The downloaded source changed during the version check."
         echo "Expected: $upstream_commit"
-        echo "Cloned:   $local_build_commit"
+        echo "Downloaded: $local_build_commit"
         return 1
+    fi
+
+    # Apply the user's local changes to the temporary checkout.
+    if [[ -n "$source_patch" && -s "$source_patch" ]]; then
+        echo
+        echo "Applying your existing Noctalia customization..."
+
+        if ! git -C "$build_dir/noctalia" apply --check "$source_patch"; then
+            warn "Your Noctalia customization conflicts with the latest upstream source."
+            echo "Noctalia was not installed or replaced."
+            return 1
+        fi
+
+        if ! git -C "$build_dir/noctalia" apply "$source_patch"; then
+            warn "Could not apply your Noctalia customization."
+            return 1
+        fi
     fi
 
     cd "$build_dir/noctalia"
 
     echo
-    echo "Configuring Noctalia..."
+    echo "Configuring Noctalia v5..."
+
     if ! just configure release; then
         warn "Noctalia configuration failed."
         return 1
     fi
 
     echo
-    echo "Building Noctalia..."
+    echo "Building Noctalia v5..."
+
     if ! just build release; then
         warn "Noctalia build failed."
         return 1
@@ -319,71 +480,102 @@ install_noctalia() {
 
     echo
     echo "Installing Noctalia using its default installation prefix..."
-    echo "This uses the upstream install target, not a GZML-specific location."
 
     if ! sudo just install release; then
         warn "Noctalia installation failed."
         return 1
     fi
 
-    mkdir -p "$STATE_DIR"
-    printf '%s\n' "$local_build_commit" > "$NOCTALIA_COMMIT_FILE"
-
     echo
-    echo "Noctalia installed successfully."
-    echo "Installed upstream commit: $local_build_commit"
-}
+    echo "Noctalia v5 was installed successfully."
+    echo "Source commit: $local_build_commit"
+)
 
 # ------------------------------------------------------------
 # Hyprimate
 #
-# Checks the actual local Git checkout against upstream HEAD.
-# Does not run hyprpm update just to check the version.
+# Uses hyprpm's own registered plugin information.
+# A registered/enabled plugin is not treated as missing.
+#
+# An update is offered only if the actual installed Git
+# checkout can be located and compared.
 # ------------------------------------------------------------
 
+get_hyprpm_list() {
+    hyprpm list 2>/dev/null || true
+}
+
+hyprimate_is_registered() {
+    local listing="$1"
+
+    grep -qiE 'Repository[[:space:]]+hyprimate|Plugin[[:space:]]+hyprimate' <<< "$listing"
+}
+
+hyprimate_is_enabled() {
+    local listing="$1"
+
+    grep -A 5 -iE 'Repository[[:space:]]+hyprimate' <<< "$listing" |
+        grep -qi 'enabled:[[:space:]]*true'
+}
+
 find_hyprimate_repository() {
-    local base="$HOME/.local/share/hyprpm"
+    local base
     local candidate
     local remote
 
-    [[ -d "$base" ]] || return 1
+    local search_dirs=(
+        "$HOME/.cache/hyprpm"
+        "$HOME/.local/share/hyprpm"
+        "$HOME/.config/hyprpm"
+        "$HOME/.cache/hyprland"
+        "$HOME/.local/share/hyprland"
+    )
 
-    while IFS= read -r -d '' candidate; do
-        remote="$(git -C "$candidate" remote get-url origin 2>/dev/null || true)"
+    for base in "${search_dirs[@]}"; do
+        [[ -d "$base" ]] || continue
 
-        if [[ "$remote" == "$HYPRIMATE_URL" ||
-              "$remote" == "git@github.com:JustinBacher/hyprimate.git" ]]; then
-            printf '%s\n' "$candidate"
-            return 0
-        fi
-    done < <(find "$base" -type d -name .git -prune -print0 2>/dev/null |
         while IFS= read -r -d '' git_dir; do
-            printf '%s\0' "$(dirname "$git_dir")"
-        done)
+            candidate="$(dirname "$git_dir")"
+            remote="$(git -C "$candidate" remote get-url origin 2>/dev/null || true)"
+
+            if [[ "$remote" == "$HYPRIMATE_URL" ||
+                  "$remote" == "${HYPRIMATE_URL}.git" ||
+                  "$remote" == "git@github.com:JustinBacher/hyprimate.git" ]]; then
+                printf '%s\n' "$candidate"
+                return 0
+            fi
+        done < <(find "$base" -type d -name .git -prune -print0 2>/dev/null)
+    done
 
     return 1
 }
 
 check_hyprimate() {
+    local listing
     local repo
     local installed_commit
     local upstream_commit
 
     info "Checking Hyprimate..."
 
-    repo="$(find_hyprimate_repository || true)"
-    upstream_commit="$(get_upstream_commit "$HYPRIMATE_URL" || true)"
-
-    if [[ -z "$repo" ]]; then
+    if ! command_exists hyprpm; then
         echo
-        echo "Hyprimate is not installed in the detected hyprpm repositories."
+        echo "Hyprpm is not available."
+        echo "Hyprimate requires a Hyprland installation with plugin management."
 
-        if [[ -z "$upstream_commit" ]]; then
-            warn "Could not verify the current Hyprimate upstream commit."
-            return 1
+        if ask_yes_no "Would you like to install Hyprimate's plugin management dependencies?"; then
+            check_hyprimate_build_packages
         fi
 
-        echo "Current upstream commit: $upstream_commit"
+        return 1
+    fi
+
+    listing="$(get_hyprpm_list)"
+
+    if ! hyprimate_is_registered "$listing"; then
+        echo
+        echo "Hyprimate is not registered with Hyprpm."
+        echo "It provides additional workspace transition effects for Hyprland."
 
         if ask_yes_no "Would you like to install Hyprimate?"; then
             install_hyprimate
@@ -394,17 +586,44 @@ check_hyprimate() {
         return 1
     fi
 
-    if [[ -z "$upstream_commit" ]]; then
-        warn "Could not retrieve the current Hyprimate upstream commit."
-        echo "Installed repository: $repo"
+    # The repository/plugin exists in hyprpm.
+    if ! hyprimate_is_enabled "$listing"; then
+        echo
+        echo "Hyprimate is registered but is not enabled."
+
+        if ask_yes_no "Would you like to enable Hyprimate?"; then
+            hyprpm enable hyprimate && hyprpm reload
+            return $?
+        fi
+
+        echo "Hyprimate will remain disabled."
         return 1
+    fi
+
+    repo="$(find_hyprimate_repository || true)"
+    upstream_commit="$(get_upstream_commit "$HYPRIMATE_URL" || true)"
+
+    if [[ -z "$repo" ]]; then
+        echo "Hyprimate is registered and enabled."
+        echo "Its installed build is managed by Hyprpm."
+
+        if command_exists hyprctl; then
+            if hyprctl plugin list 2>/dev/null | grep -qi hyprimate; then
+                echo "Hyprland confirms that Hyprimate is loaded."
+            fi
+        fi
+
+        echo "The installed source commit is not exposed by Hyprpm."
+        echo "No update will be suggested without a reliable version comparison."
+        return 0
     fi
 
     installed_commit="$(git -C "$repo" rev-parse HEAD 2>/dev/null || true)"
 
-    if [[ -z "$installed_commit" ]]; then
-        warn "Could not determine the installed Hyprimate commit."
-        return 1
+    if [[ -z "$installed_commit" || -z "$upstream_commit" ]]; then
+        echo "Hyprimate is installed and enabled."
+        echo "Its latest version could not be verified."
+        return 0
     fi
 
     if [[ "$installed_commit" == "$upstream_commit" ]]; then
@@ -412,23 +631,22 @@ check_hyprimate() {
     fi
 
     echo
-    echo "Your Hyprimate installation does not match the current upstream commit."
+    echo "A newer Hyprimate source version is available."
     echo "Installed commit: $installed_commit"
-    echo "Current upstream: $upstream_commit"
+    echo "Latest upstream:  $upstream_commit"
 
     if ask_yes_no "Would you like to update Hyprimate?"; then
         update_hyprimate
         return $?
     fi
 
-    echo "Leaving Hyprimate unchanged."
+    echo "Keeping the installed Hyprimate version."
     return 1
 }
 
 check_hyprimate_build_packages() {
     info "Checking Hyprimate build dependencies..."
 
-    ensure_package hyprpm "hyprpm" || true
     ensure_package git "Git" || true
     ensure_package ninja "Ninja" || true
     ensure_package pkgconf "pkgconf" || true
@@ -443,7 +661,7 @@ install_hyprimate() {
     check_hyprimate_build_packages
 
     if ! command_exists hyprpm; then
-        warn "hyprpm is not available. Install or update Hyprland first."
+        warn "Hyprpm is unavailable. Install or update Hyprland first."
         return 1
     fi
 
@@ -458,26 +676,25 @@ install_hyprimate() {
     fi
 
     if ! hyprpm reload; then
-        warn "Hyprimate was added, but hyprpm reload failed."
+        warn "Hyprimate was added, but Hyprpm could not reload plugins."
         return 1
     fi
 
-    echo "Hyprimate installation commands completed."
+    echo "Hyprimate installation completed."
 }
 
 update_hyprimate() {
     info "Updating Hyprimate..."
 
     if ! command_exists hyprpm; then
-        warn "hyprpm is not available."
+        warn "Hyprpm is unavailable."
         return 1
     fi
 
-    echo "hyprpm update can update registered plugin repositories."
-    echo "It will only be run because you approved the Hyprimate update."
+    echo "Hyprpm will update registered plugin repositories."
 
     if ! hyprpm update; then
-        warn "hyprpm update failed."
+        warn "Hyprimate update failed."
         return 1
     fi
 
@@ -486,15 +703,19 @@ update_hyprimate() {
         return 1
     fi
 
-    hyprpm reload || warn "Hyprimate updated, but plugin reload failed."
+    if ! hyprpm reload; then
+        warn "Hyprimate was updated, but plugin reload failed."
+        return 1
+    fi
+
+    echo "Hyprimate update completed."
 }
 
 # ------------------------------------------------------------
 # Wallpaper backend
 #
-# Noctalia handles wallpaper functionality when selected.
-# ImageMagick or awww are only offered when Noctalia is not
-# selected.
+# Noctalia handles wallpaper functionality when installed
+# and selected.
 #
 # Existing wallpaper scripts are not modified.
 # ------------------------------------------------------------
@@ -518,17 +739,25 @@ check_wallpaper_backend() {
     fi
 
     echo
-    echo "Neither ImageMagick nor awww is installed."
-    echo "Choose a wallpaper backend for GZML Visual Tools."
+    echo "No supported wallpaper backend was found."
+    echo "ImageMagick and awww can provide wallpaper processing functionality."
 
     if ask_yes_no "Would you like to install ImageMagick?"; then
         ensure_package imagemagick "ImageMagick" || true
-        return 0
+
+        if command_exists magick; then
+            return 0
+        fi
     fi
 
     if ask_yes_no "Would you like to install awww instead?"; then
-        echo "awww is not assumed to be available in the official repositories."
-        echo "Install it using your preferred package source, then run the installer again."
+        ensure_package awww "awww" || true
+
+        if command_exists awww; then
+            return 0
+        fi
+
+        echo "Install awww through your preferred package source and run the installer again."
         return 1
     fi
 
@@ -670,29 +899,19 @@ main() {
 
     echo
     echo "Optional desktop shell:"
-    echo "Noctalia provides panels, bars, widgets, desktop controls,"
+    echo "Noctalia v5 provides panels, widgets, desktop controls,"
     echo "and wallpaper functionality alongside Hyprland."
     echo "It does not replace Hyprland."
 
-    local noctalia_selected=0
-
-    if check_noctalia; then
-        noctalia_selected=1
-    elif command_exists noctalia; then
-        # An existing installation was declined or could not
-        # be verified. Do not assume it is safe to select it.
-        if [[ -f "$NOCTALIA_COMMIT_FILE" ]]; then
-            noctalia_selected=1
-        fi
-    fi
+    check_noctalia || true
 
     echo
     echo "Optional Hyprland plugin:"
-    echo "Hyprimate provides additional workspace transition features."
+    echo "Hyprimate provides additional workspace transition effects."
 
     check_hyprimate || true
 
-    if (( noctalia_selected == 0 )); then
+    if (( NOCTALIA_INSTALLED == 0 )); then
         check_wallpaper_backend || true
     fi
 
