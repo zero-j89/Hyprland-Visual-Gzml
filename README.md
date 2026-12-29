@@ -61,7 +61,7 @@ Instead of editing configuration files every time you want to experiment, most a
 Load and switch between Hyprland animation presets directly from the tray.
 
 - Active preset checkmark support
-- One-click Hyprland reload
+- One click Hyprland reload
 - Lua preset support
 - Easy preset expansion
 - Now comes pre-loaded with a bunch of animations!
@@ -164,7 +164,7 @@ Supports:
 
 GZML Visual Tools was designed around the newer Hyprland Lua configuration system.
 
-To enable Blur and Animation Controls, add the following lines at the end of each configuration file/s(place both in both files if you choose but you will loose some control).
+To enable Blur and Animation Controls, add the following line/s at the end of each corresponding configuration file.
 Example:
 
 ```lua
@@ -176,7 +176,7 @@ Decorations.lua:
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/aniamtion.lua")
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")
 
-Place both at the end of the above file/s
+Place each or both at the end of the above file/s
 
 
 ---
@@ -241,7 +241,7 @@ This project remains a work in progress and will continue evolving as I learn.
 
 ```text
 GZML Visual Tools
-Version: 0.9 alpha
+Version: 0.9.1 alpha
 Author: zer0-j89
 Status: Work In Progress
 ```
