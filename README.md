@@ -1,5 +1,5 @@
 
-# GZML Visual Tools  - v0.9.1 alpha is LIVE!!! Run those update commands! 
+# GZML Visual Tools  - v0.9.1 alpha is LIVE!!! Run those update commands!
 <img width="1006" height="575" alt="Screenshot_03-Jun_16-25-03_19526" src="https://github.com/user-attachments/assets/3a673a04-c439-414e-b151-52d87a3b3d02" />
 
 
@@ -9,6 +9,7 @@ https://github.com/user-attachments/assets/149fa88b-ebe8-4920-acbc-d4ce77f7a250
 
 
 
+(New!)The Current installer gives users the options to install a bevy of preconfigured animation/theme/wallpaper-effect files or to start with a blank slate!
 
 GZML Visual Tools is a lightweight system tray application for Hyprland that provides quick access to visual customization features without requiring users to constantly edit configuration files.
 
