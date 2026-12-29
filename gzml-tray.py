@@ -420,9 +420,9 @@ hl.config({{
         active = self.read_active_preset_path(title)
 
         # Wallpaper effects can be intentionally disabled. When no active
-        # wallpaper effect preset has been recorded yet, treat a disabled/off
+        # wallpaper effect preset has been recorded yet, treat a disavbled/off
         # preset as the active/default state so the Control Center switch
-        # reflects that correctly on open.
+        # reflects thjat correctly on open.
         if title == "Wallpaper Effects" and active is None:
             return self.is_disabled_preset(preset)
 
@@ -492,7 +492,7 @@ hl.config({{
     def build_about_panel(self):
         frame, box = self.panel_frame("About")
         for line in [
-            "GZML 2026 v0.9 alpha",
+            "GZML 2026 v0.9.1 alpha",
             "GTK/AppIndicator tray + Hyprland Lua support",
             "Preset Driven Visual Tools for Hyprland",
         ]:
@@ -803,7 +803,7 @@ hl.config({{
         self.clear_menu(menu)
 
         lines = [
-            "GZML 2026 v0.9 alpha",
+            "GZML 2026 v0.9.1 alpha",
             "Git zer0-j89",
             "GTK/AppIndicator tray &",
             "Hyprland .Lua support",
@@ -843,8 +843,8 @@ hl.config({{
 
         menu.show_all()
 # ---------------------------------------------------------------------------
-# If you're reading this, thanks for checking out GZML Visual Tools.
-# Built by zer0-j89 for the Hyprland community.
+# If you're reading this, thanks for checking out GZML Visual Tools. :)
+# Built by zer0-j89 for the Hyprland community.			     :)
 # ---------------------------------------------------------------------------
     def on_animation_toggled(self, item: Gtk.RadioMenuItem, preset: Path):
         if not item.get_active():
