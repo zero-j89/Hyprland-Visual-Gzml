@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
@@ -534,7 +533,11 @@ validate_source_files() {
 
     for path in \
         "$SCRIPT_DIR/assets" \
-        "$SCRIPT_DIR/presets" \
+        "$SCRIPT_DIR/presets/animations" \
+        "$SCRIPT_DIR/presets/themes" \
+        "$SCRIPT_DIR/presets/wallpaper-effects" \
+        "$SCRIPT_DIR/presets/tools" \
+        "$SCRIPT_DIR/presets/blur" \
         "$SCRIPT_DIR/gzml-tray.py"
     do
         if [[ ! -e "$path" ]]; then
@@ -553,7 +556,7 @@ install_application_files() {
     info "Creating installation directories..."
 
     mkdir -p "$INSTALL_DIR/assets"
-    mkdir -p "$INSTALL_DIR/presets"
+    mkdir -p "$INSTALL_DIR/presets"/{animations,themes,wallpaper-effects,tools,blur}
     mkdir -p "$CONFIG_DIR/hypr"
     mkdir -p "$BIN_DIR"
 
@@ -562,8 +565,31 @@ install_application_files() {
     # Merge files into the existing installation.
     # Existing additional presets and assets are not deleted.
     cp -a "$SCRIPT_DIR/assets/." "$INSTALL_DIR/assets/"
-    cp -a "$SCRIPT_DIR/presets/." "$INSTALL_DIR/presets/"
     cp -a "$SCRIPT_DIR/gzml-tray.py" "$INSTALL_DIR/"
+
+    # Tools and Blur are installed separately and remain unconditional.
+    cp -a "$SCRIPT_DIR/presets/tools/." "$INSTALL_DIR/presets/tools/"
+    cp -a "$SCRIPT_DIR/presets/blur/." "$INSTALL_DIR/presets/blur/"
+
+    # Optional preconfigured preset categories.
+    # Their destination directories are always created above, even when skipped.
+    if ask_yes_no "Would you like to install the provided Animation presets?"; then
+        cp -a "$SCRIPT_DIR/presets/animations/." "$INSTALL_DIR/presets/animations/"
+    else
+        info "Skipping preconfigured Animation presets. The folder is ready for your own presets."
+    fi
+
+    if ask_yes_no "Would you like to install the provided Theme presets?"; then
+        cp -a "$SCRIPT_DIR/presets/themes/." "$INSTALL_DIR/presets/themes/"
+    else
+        info "Skipping preconfigured Theme presets. The folder is ready for your own presets."
+    fi
+
+    if ask_yes_no "Would you like to install the provided Wallpaper Effects presets?"; then
+        cp -a "$SCRIPT_DIR/presets/wallpaper-effects/." "$INSTALL_DIR/presets/wallpaper-effects/"
+    else
+        info "Skipping preconfigured Wallpaper Effects presets. The folder is ready for your own presets."
+    fi
 
     chmod +x "$INSTALL_DIR/gzml-tray.py"
 
