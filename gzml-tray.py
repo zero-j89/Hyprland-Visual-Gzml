@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import os
 import sys
 import subprocess
@@ -32,7 +30,8 @@ GZML_CONFIG_DIR = Path.home() / ".config/gzml-visual-tools/hypr"
 GZML_ANIMATION_FILE = GZML_CONFIG_DIR / "animations.lua"
 GZML_BLUR_FILE = GZML_CONFIG_DIR / "blur.lua"
 GZML_BORDER_FILE = GZML_CONFIG_DIR / "borders.lua"
-
+GZML_WALLPAPER_FILE = GZML_CONFIG_DIR / "wallpaper.lua"
+GZML_THEME_FILE = GZML_CONFIG_DIR / "theme.lua"
 ACTIVE_ANIMATION_FILE = GZML_ANIMATION_FILE
 ACTIVE_BLUR_FILE = STATE_DIR / "active_blur_level"
 ACTIVE_BORDER_FILE = STATE_DIR / "active_border_size"
@@ -42,6 +41,9 @@ ACTIVE_TOOL_FILE = STATE_DIR / "active_tool_preset"
 
 SUPPORTED_EXTENSIONS = (".sh", ".lua")
 
+# Load order in hyprland.lua: theme, animations, wallpaper, blur, borders.
+THEME_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/theme.lua")'
+WALLPAPER_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/wallpaper.lua")'
 ANIMATION_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
 BLUR_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
 BORDER_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")'
@@ -114,6 +116,11 @@ class GZMLTray:
             else:
                 GZML_BORDER_FILE.write_text("-- Generated/managed by GZML Visual Tools.\n")
             created_files.append("borders.lua")
+
+        for path in (GZML_WALLPAPER_FILE, GZML_THEME_FILE):
+            if not path.exists():
+                path.write_text("-- Generated/managed by GZML Visual Tools.\n")
+                created_files.append(path.name)
 
         # generated files are created silently.
         # Remember you removed logic.
@@ -508,7 +515,7 @@ hl.config({{
     def build_about_panel(self):
         frame, box = self.panel_frame("About")
         for line in [
-            "GZML 2026 v0.9.2 alpha",
+            "GZML 2026 v0.9.3 alpha",
             "GTK/AppIndicator tray + Hyprland Lua support",
             "Preset Driven Visual Tools for Hyprland",
         ]:
@@ -818,7 +825,7 @@ hl.config({{
         self.clear_menu(menu)
 
         lines = [
-            "GZML 2026 v0.9.2 alpha",
+            "GZML 2026 v0.9.3 alpha",
             "Git zer0-j89",
             "GTK/AppIndicator tray &",
             "Hyprland .Lua support",
@@ -882,10 +889,38 @@ hl.config({{
             return
 
         if preset.suffix == ".lua":
-            self.apply_animation(preset)
-            return
+            # Pick the target file based on which preset folder it came from.
+            targets = {
+                "animations": GZML_ANIMATION_FILE,
+                "wallpaper-effects": GZML_WALLPAPER_FILE,
+                "themes": GZML_THEME_FILE,
+            }
+            target = targets.get(preset.parent.name)
+
+            if target == GZML_ANIMATION_FILE:
+                self.apply_animation(preset)
+                return
+
+            if target is not None:
+                try:
+                    copy2(preset, target)
+                    if target == GZML_THEME_FILE:
+                        self.clear_settings_for_theme()
+                    self.run_detached(["hyprctl", "reload"])
+                    self.notify("GZML Visual Tools", f"{self.bspretty_name(preset)} loaded")
+                except Exception as e:
+                    self.notify("GZML Visual Tools", f"Failed: {e}")
+                return
 
         self.notify("GZML Visual Tools", f"Unsupported file: {preset.name}")
+
+    def clear_settings_for_theme(self):
+        # A full theme replaces all the individual settings.
+        for f in (GZML_ANIMATION_FILE, GZML_BLUR_FILE,
+                  GZML_BORDER_FILE, GZML_WALLPAPER_FILE):
+            f.write_text("-- Cleared by theme.\n")
+        for f in (ACTIVE_BLUR_FILE, ACTIVE_BORDER_FILE, ACTIVE_WALLPAPER_FILE):
+            f.unlink(missing_ok=True)
 
     def apply_animation(self, preset: Path):
         name = self.bspretty_name(preset)
