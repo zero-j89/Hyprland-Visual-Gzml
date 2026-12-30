@@ -668,21 +668,22 @@ print_final_instructions() {
     esac
 
     echo
-    echo "Add these lines after your Hyprland animation.lua configuration:"
+    echo "Add these lines to your corresponding Hyprland .lua configuration file/s:"
     echo
     echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
     echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
+    echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")'
 
     echo
-    echo "Add these lines after your normal Hyprland decoration.lua configuration if it is separate:"
+    echo "example animations.lua"
     echo
-    echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
-    echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
+    echo 
+    echo 
 
     echo
     echo "Add this to your Hyprland startup configuration:"
     echo
-    echo '  hl.exec_cmd("gzml-visual-tools")'
+    echo '  run("gzml-visual-tools")'
 
     echo
     echo "You can also launch it manually with:"
@@ -693,12 +694,12 @@ print_final_instructions() {
 
 main() {
     echo
-    echo "======================================"
+    echo "--------------------------------------"
     echo "       $APP_NAME Installer"
-    echo "======================================"
+    echo "--------------------------------------"
 
     if ! command_exists pacman; then
-        error "This installer currently supports Arch-based systems only."
+        error "This installer currently supports Arch based systems only."
         exit 1
     fi
 
