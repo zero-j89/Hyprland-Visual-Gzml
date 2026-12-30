@@ -9,7 +9,7 @@ https://github.com/user-attachments/assets/149fa88b-ebe8-4920-acbc-d4ce77f7a250
 
 
 
-(New!)The Current installer gives users the options to install a bevy of preconfigured animation/theme/wallpaper-effect files or to start with a blank slate!
+(New!)The Current installer gives users the options to install a bevy of preconfigured animation/theme/wallpaper-effect files or to start with a blank slate!(Minor update didnt push a minor version for this fix...wallpaperbackend logic now works across noctalia v5/v4/aww/and imagemagik without needing to change any modular lines)
 
 GZML Visual Tools is a lightweight system tray application for Hyprland that provides quick access to visual customization features without requiring users to constantly edit configuration files.
 
