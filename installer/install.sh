@@ -668,11 +668,15 @@ print_final_instructions() {
     esac
 
     echo
-    echo "Add these lines to your corresponding Hyprland .lua configuration file/s:"
+    echo "Add these lines to your corresponding .lua configuration file/s:"
     echo
-    echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
-    echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
-    echo '  dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")'
+    echo '  local home = os.getenv("HOME")'
+    echo '  local gzml = home .. "/.config/gzml-visual-tools/hypr/"'
+    echo '  dofile(gzml .. "theme.lua")'
+    echo '  dofile(gzml .. "animations.lua")'
+    echo '  dofile(gzml .. "wallpaper.lua")'
+    echo '  dofile(gzml .. "blur.lua")'
+    echo '  dofile(gzml .. "borders.lua")'
 
     echo
     echo "example animations.lua"
