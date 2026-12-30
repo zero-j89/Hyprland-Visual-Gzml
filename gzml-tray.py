@@ -31,6 +31,7 @@ GZML_CONFIG_DIR = Path.home() / ".config/gzml-visual-tools/hypr"
 
 GZML_ANIMATION_FILE = GZML_CONFIG_DIR / "animations.lua"
 GZML_BLUR_FILE = GZML_CONFIG_DIR / "blur.lua"
+GZML_BORDER_FILE = GZML_CONFIG_DIR / "borders.lua"
 
 ACTIVE_ANIMATION_FILE = GZML_ANIMATION_FILE
 ACTIVE_BLUR_FILE = STATE_DIR / "active_blur_level"
@@ -43,6 +44,7 @@ SUPPORTED_EXTENSIONS = (".sh", ".lua")
 
 ANIMATION_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
 BLUR_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
+BORDER_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")'
 
 
 class GZMLTray:
@@ -106,6 +108,14 @@ class GZMLTray:
             self.write_blur_config(0)
             created_files.append("blur.lua")
 
+        if not GZML_BORDER_FILE.exists():
+            # Only override the user's border if they've picked a size before.
+            if ACTIVE_BORDER_FILE.exists():
+                self.write_border_config(self.read_int_state(ACTIVE_BORDER_FILE, 2))
+            else:
+                GZML_BORDER_FILE.write_text("-- Generated/managed by GZML Visual Tools.\n")
+            created_files.append("borders.lua")
+
         # Generated files are created silently.
         # Startup and dofile instructions are handled by the installer/README. Remember you removed logic.
 
@@ -137,6 +147,13 @@ hl.config({{
   }},
 }})
 """
+        )
+
+    def write_border_config(self, size: int):
+        GZML_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        GZML_BORDER_FILE.write_text(
+            "-- Generated/managed by GZML Visual Tools.\n\n"
+            f"hl.config({{ general = {{ border_size = {size} }} }})\n"
         )
 
     def setup_tray(self):
@@ -492,7 +509,7 @@ hl.config({{
     def build_about_panel(self):
         frame, box = self.panel_frame("About")
         for line in [
-            "GZML 2026 v0.9.1 alpha",
+            "GZML 2026 v0.9.2 alpha",
             "GTK/AppIndicator tray + Hyprland Lua support",
             "Preset Driven Visual Tools for Hyprland",
         ]:
@@ -803,7 +820,7 @@ hl.config({{
         self.clear_menu(menu)
 
         lines = [
-            "GZML 2026 v0.9.1 alpha",
+            "GZML 2026 v0.9.2 alpha",
             "Git zer0-j89",
             "GTK/AppIndicator tray &",
             "Hyprland .Lua support",
@@ -909,6 +926,8 @@ hl.config({{
 
     def apply_border_size(self, size: int):
         try:
+            # Save to borders.lua so the size survives reloads.
+            self.write_border_config(size)
             self.run_detached(
                 [
                     "hyprctl",
