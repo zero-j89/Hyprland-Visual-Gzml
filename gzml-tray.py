@@ -62,9 +62,9 @@ class GZMLTray:
         self.blur_menu = Gtk.Menu()
         self.borders_menu = Gtk.Menu()
 
-  #     self.control_center = None
+        self.control_center = None
         self.blur_apply_source = None
-  #      self._control_center_building = False
+        self._control_center_building = False
 
         self.ensure_single_instance()
         self.ensure_generated_config_files()
