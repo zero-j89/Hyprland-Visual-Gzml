@@ -1,5 +1,5 @@
 
-# GZML Visual Tools  - v0.9.5 alpha is LIVE!!! Run those update commands!
+# GZML Visual Tools  - v0.9.6 alpha is LIVE!!! Run those update commands!
 <img width="1006" height="575" alt="Screenshot_03-Jun_16-25-03_19526" src="https://github.com/user-attachments/assets/3a673a04-c439-414e-b151-52d87a3b3d02" />
 
 
@@ -242,7 +242,7 @@ This project remains a work in progress and will continue evolving as I learn.
 
 ```text
 GZML Visual Tools
-Version: 0.9.5 alpha
+Version: 0.9.6 alpha
 Author: zer0-j89
 Status: Work In Progress
 ```
