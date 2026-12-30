@@ -168,15 +168,12 @@ To enable Blur and Animation Controls, add the following line/s at the end of ea
 Example:
 
 ```lua
-Animations.lua:
+
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")
 dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")
+dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")
 
-Decorations.lua:
-dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/aniamtion.lua")
-dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")
-
-Place each or both at the end of the above file/s
+Place each or all at the end of the above file/s
 
 
 ---
@@ -241,7 +238,7 @@ This project remains a work in progress and will continue evolving as I learn.
 
 ```text
 GZML Visual Tools
-Version: 0.9.1 alpha
+Version: 0.9.2 alpha
 Author: zer0-j89
 Status: Work In Progress
 ```
