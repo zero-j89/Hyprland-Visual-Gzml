@@ -32,7 +32,6 @@ GZML_CONFIG_DIR = Path.home() / ".config/gzml-visual-tools/hypr"
 GZML_ANIMATION_FILE = GZML_CONFIG_DIR / "animations.lua"
 GZML_BLUR_FILE = GZML_CONFIG_DIR / "blur.lua"
 GZML_BORDER_FILE = GZML_CONFIG_DIR / "borders.lua"
-GZML_WALLPAPER_FILE = GZML_CONFIG_DIR / "wallpaper.lua"
 GZML_THEME_FILE = GZML_CONFIG_DIR / "theme.lua"
 
 ACTIVE_ANIMATION_FILE = GZML_ANIMATION_FILE
@@ -44,9 +43,8 @@ ACTIVE_TOOL_FILE = STATE_DIR / "active_tool_preset"
 
 SUPPORTED_EXTENSIONS = (".sh", ".lua")
 
-# Load order in hyprland.lua: theme, animations, wallpaper, blur, borders.
+# Load order in hyprland.lua: theme, animations, blur, borders.
 THEME_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/theme.lua")'
-WALLPAPER_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/wallpaper.lua")'
 ANIMATION_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
 BLUR_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
 BORDER_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")'
@@ -120,7 +118,7 @@ class GZMLTray:
                 GZML_BORDER_FILE.write_text("-- Generated/managed by GZML Visual Tools.\n")
             created_files.append("borders.lua")
 
-        for path in (GZML_WALLPAPER_FILE, GZML_THEME_FILE):
+        for path in (GZML_THEME_FILE,):
             if not path.exists():
                 path.write_text("-- Generated/managed by GZML Visual Tools.\n")
                 created_files.append(path.name)
@@ -899,10 +897,13 @@ hl.config({{
             # Pick the target file based on which preset folder it came from.
             targets = {
                 "animations": GZML_ANIMATION_FILE,
-                "wallpaper-effects": GZML_WALLPAPER_FILE,
                 "themes": GZML_THEME_FILE,
             }
             target = targets.get(preset.parent.name)
+
+            # Wallpaper effects load through animations.lua, as originally.
+            if preset.parent.name == "wallpaper-effects":
+                target = GZML_ANIMATION_FILE
 
             if target == GZML_ANIMATION_FILE:
                 self.apply_animation(preset)
@@ -929,7 +930,7 @@ hl.config({{
     def clear_settings_for_theme(self):
         # A full theme replaces all the individual settings.
         for f in (GZML_ANIMATION_FILE, GZML_BLUR_FILE,
-                  GZML_BORDER_FILE, GZML_WALLPAPER_FILE):
+                  GZML_BORDER_FILE):
             f.write_text("-- Cleared by theme.\n")
         for f in (ACTIVE_BLUR_FILE, ACTIVE_BORDER_FILE, ACTIVE_WALLPAPER_FILE):
             f.unlink(missing_ok=True)
@@ -942,8 +943,9 @@ hl.config({{
             copy2(preset, ACTIVE_ANIMATION_FILE)
 
             # Picking an animation turns any active theme off.
-            GZML_THEME_FILE.write_text("-- Theme disabled.\n")
-            ACTIVE_THEME_FILE.unlink(missing_ok=True)
+            if preset.parent.name == "animations":
+                GZML_THEME_FILE.write_text("-- Theme disabled.\n")
+                ACTIVE_THEME_FILE.unlink(missing_ok=True)
 
             self.notify("GZML Animations", f"{name} loaded")
             self.run_detached(["hyprctl", "reload"])
