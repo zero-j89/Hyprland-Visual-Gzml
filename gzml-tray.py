@@ -109,15 +109,14 @@ class GZMLTray:
             created_files.append("blur.lua")
 
         if not GZML_BORDER_FILE.exists():
-            # Only override the user's border if they've picked a size before.
             if ACTIVE_BORDER_FILE.exists():
                 self.write_border_config(self.read_int_state(ACTIVE_BORDER_FILE, 2))
             else:
                 GZML_BORDER_FILE.write_text("-- Generated/managed by GZML Visual Tools.\n")
             created_files.append("borders.lua")
 
-        # Generated files are created silently.
-        # Startup and dofile instructions are handled by the installer/README. Remember you removed logic.
+        # generated files are created silently.
+        # Remember you removed logic.
 
     def write_blur_config(self, level: int):
         GZML_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -210,7 +209,7 @@ hl.config({{
         return True
 
     def show_control_center(self):
-        # Rebuild every open so sliders/switches always reflect current state.
+        # rebuild every open so sliders/switches always reflect current state, what a nightmare -.-.
         if self.control_center is not None:
             self.control_center.destroy()
             self.control_center = None
@@ -541,7 +540,6 @@ hl.config({{
         self.blur_apply_source = GLib.timeout_add(180, apply_later)
 
     def on_control_blur_toggled(self, button: Gtk.RadioButton, level: int):
-        # Compatibility fallback for older radio-button UI.
         if not button.get_active():
             return
         self.apply_blur(level, notify_user=True)
@@ -557,7 +555,7 @@ hl.config({{
         self.on_preset_clicked(button, preset)
 
     def on_control_preset_switch(self, switch: Gtk.Switch, _param, title: str, preset: Path, animations: bool):
-        # Turning it OFF manually is ignored for now because these categories are single active states member berries.
+        # Turning it OFF manually is ignored for now because these categories are single active states member berries...
         if not switch.get_active():
             return
 
