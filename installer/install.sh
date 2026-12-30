@@ -16,9 +16,7 @@ NOCTALIA_SOURCE="/mnt/zero_500gb/Projects/noctalia-gzml"
 
 NOCTALIA_AVAILABLE=0
 
-# ------------------------------------------------------------
 # General helpers
-# ------------------------------------------------------------
 
 info() {
     printf '\n[INFO] %s\n' "$*"
@@ -51,9 +49,9 @@ get_command_version() {
     "$command_name" --version 2>/dev/null | head -n 1 || true
 }
 
-# ------------------------------------------------------------
-# Package version checks
-# ------------------------------------------------------------
+
+# Package checks
+
 
 get_installed_package_version() {
     pacman -Q "$1" 2>/dev/null | awk '{print $2}'
@@ -178,9 +176,7 @@ check_wallust() {
     ensure_package wallust
 }
 
-# ------------------------------------------------------------
 # Noctalia v5 detection and update
-# ------------------------------------------------------------
 
 find_noctalia_executable() {
     local candidate
@@ -206,8 +202,6 @@ get_noctalia_installed_commit() {
 
     version_output="$("$executable" --version 2>/dev/null || true)"
 
-    # Noctalia build versions include identifiers such as:
-    # v5.5.0-62-ge56dee2cd4cd-dirty
 
     if [[ "$version_output" =~ ge([0-9a-fA-F]{7,40}) ]]; then
         printf '%s\n' "${BASH_REMATCH[1]}"
@@ -427,8 +421,6 @@ check_hyprimate() {
 
     repository_block="$(get_hyprimate_repository_block "$hyprpm_output")"
 
-    # The live Hyprland plugin list is authoritative for a loaded plugin.
-    # If Hyprimate is loaded, do not ask to enable or install it.
     if grep -Eiq 'Plugin[[:space:]]+hyprimate([[:space:]]|$)' <<< "$plugin_output"; then
         return 0
     fi
@@ -444,7 +436,6 @@ check_hyprimate() {
                 return 0
             fi
 
-            # Only ask to enable it when the output explicitly says false.
             if grep -Eiq 'enabled:[[:space:]]*false' <<< "$repository_block"; then
                 if ask_yes_no "Hyprimate is installed but disabled. Would you like to enable it?"; then
                     hyprpm enable hyprimate
@@ -454,7 +445,6 @@ check_hyprimate() {
                 return 0
             fi
 
-            # Registered, but no reliable enabled state was returned.
             info "Hyprimate is registered, but its enabled state could not be verified. Leaving it unchanged."
             return 0
         fi
@@ -463,21 +453,14 @@ check_hyprimate() {
         return 0
     fi
 
-    # No registration and no loaded plugin: only now offer installation.
     if ask_yes_no "Hyprimate is not installed. Would you like to install it?"; then
         install_hyprimate
     fi
 }
 
-# ------------------------------------------------------------
-# Wallpaper backend
-# ------------------------------------------------------------
-
 check_wallpaper_backend() {
     info "Checking wallpaper support..."
 
-    # Noctalia provides its own wallpaper functionality.
-    # A declined Noctalia update does not make it unavailable.
     if (( NOCTALIA_AVAILABLE == 1 )); then
         info "Noctalia v5 is available. Using its wallpaper functionality."
         return 0
@@ -524,9 +507,7 @@ check_wallpaper_backend() {
     esac
 }
 
-# ------------------------------------------------------------
 # Application files
-# ------------------------------------------------------------
 
 validate_source_files() {
     local missing=0
@@ -562,17 +543,14 @@ install_application_files() {
 
     info "Copying GZML Visual Tools files..."
 
-    # Merge files into the existing installation.
-    # Existing additional presets and assets are not deleted.
+
     cp -a "$SCRIPT_DIR/assets/." "$INSTALL_DIR/assets/"
     cp -a "$SCRIPT_DIR/gzml-tray.py" "$INSTALL_DIR/"
 
-    # Tools and Blur are installed separately and remain unconditional.
     cp -a "$SCRIPT_DIR/presets/tools/." "$INSTALL_DIR/presets/tools/"
     cp -a "$SCRIPT_DIR/presets/blur/." "$INSTALL_DIR/presets/blur/"
 
-    # Optional preconfigured preset categories.
-    # Their destination directories are always created above, even when skipped.
+
     if ask_yes_no "Would you like to install the provided Animation presets?"; then
         cp -a "$SCRIPT_DIR/presets/animations/." "$INSTALL_DIR/presets/animations/"
     else
@@ -640,9 +618,7 @@ EOF
     fi
 }
 
-# ------------------------------------------------------------
 # Running application detection and launch
-# ------------------------------------------------------------
 
 is_gzml_visual_tools_running() {
     pgrep -u "$UID" -f '[g]zml-tray.py' >/dev/null 2>&1
@@ -669,9 +645,8 @@ launch_prompt() {
     fi
 }
 
-# ------------------------------------------------------------
-# Final instructions
-# ------------------------------------------------------------
+
+# Final stuff
 
 print_final_instructions() {
     echo
@@ -715,9 +690,6 @@ print_final_instructions() {
     echo "  gzml-visual-tools"
 }
 
-# ------------------------------------------------------------
-# Main
-# ------------------------------------------------------------
 
 main() {
     echo
