@@ -645,16 +645,10 @@ hl.config({{
         path.write_text(str(value))
 
     def add_menu_header(self, menu: Gtk.Menu):
-        header_box = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL,
-            spacing=6,
-        )
-        header_box.set_margin_top(10)
-        header_box.set_margin_bottom(10)
-        header_box.set_margin_start(12)
-        header_box.set_margin_end(12)
-
+        # AppIndicator exports menus over DBusMenu, which does not support
+        # arbitrary custom widget layouts. Use a native image menu item there.
         if ICON_PATH.exists():
+            logo = Gtk.Image()
             try:
                 pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
                     str(ICON_PATH),
@@ -662,30 +656,41 @@ hl.config({{
                     96,
                     True,
                 )
-                logo = Gtk.Image.new_from_pixbuf(pixbuf)
+                logo.set_from_pixbuf(pixbuf)
             except Exception:
-                logo = Gtk.Image.new_from_icon_name(
-                    "preferences-desktop-theme",
-                    Gtk.IconSize.DIALOG,
-                )
+                logo = None
         else:
-            logo = Gtk.Image.new_from_icon_name(
-                "preferences-desktop-theme",
-                Gtk.IconSize.DIALOG,
+            logo = None
+
+        if HAS_APPINDICATOR:
+            header_item = Gtk.ImageMenuItem.new_with_label("GZML Visual Tools")
+            if logo is not None:
+                header_item.set_image(logo)
+                header_item.set_always_show_image(True)
+        else:
+            header_box = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=6,
             )
+            header_box.set_margin_top(10)
+            header_box.set_margin_bottom(10)
+            header_box.set_margin_start(12)
+            header_box.set_margin_end(12)
 
-        logo.set_halign(Gtk.Align.CENTER)
-        logo.set_valign(Gtk.Align.CENTER)
-        header_box.pack_start(logo, False, False, 0)
+            if logo is not None:
+                logo.set_size_request(96, 96)
+                logo.set_halign(Gtk.Align.CENTER)
+                logo.set_valign(Gtk.Align.CENTER)
+                header_box.pack_start(logo, False, False, 0)
 
-        title = Gtk.Label(label="GZML Visual Tools")
-        title.set_halign(Gtk.Align.CENTER)
-        header_box.pack_start(title, False, False, 0)
+            title = Gtk.Label(label="GZML Visual Tools")
+            title.set_halign(Gtk.Align.CENTER)
+            header_box.pack_start(title, False, False, 0)
 
-        header_item = Gtk.MenuItem()
-        header_item.add(header_box)
+            header_item = Gtk.MenuItem()
+            header_item.add(header_box)
+
         header_item.set_sensitive(False)
-
         menu.append(header_item)
         menu.append(Gtk.SeparatorMenuItem())
 
