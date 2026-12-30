@@ -169,9 +169,14 @@ Example:
 
 ```lua
 
-dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")
-dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")
-dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/borders.lua")
+local home = os.getenv("HOME")
+local gzml = home .. "/.config/gzml-visual-tools/hypr/"
+dofile(gzml .. "theme.lua")
+dofile(gzml .. "animations.lua")
+dofile(gzml .. "wallpaper.lua")
+dofile(gzml .. "blur.lua")
+dofile(gzml .. "borders.lua")
+
 
 Place each or all at the end of the above file/s
 
