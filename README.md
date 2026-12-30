@@ -173,7 +173,6 @@ local home = os.getenv("HOME")
 local gzml = home .. "/.config/gzml-visual-tools/hypr/"
 dofile(gzml .. "theme.lua")
 dofile(gzml .. "animations.lua")
-dofile(gzml .. "wallpaper.lua")
 dofile(gzml .. "blur.lua")
 dofile(gzml .. "borders.lua")
 
