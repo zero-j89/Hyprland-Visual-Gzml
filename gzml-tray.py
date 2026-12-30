@@ -747,9 +747,9 @@ hl.config({{
         if title == "Themes":
             if presets:
                 submenu.append(Gtk.SeparatorMenuItem())
-            coming_soon = Gtk.MenuItem(label="System Themes")
-            coming_soon.set_sensitive(False)
-            submenu.append(coming_soon)
+            system_themesoOghoooost = Gtk.MenuItem(label="System Themes")
+            system_themesoOghoooost.set_sensitive(False)
+            submenu.append(system_themesoOghoooost)
 
         if title == "Tools":
             self.add_tools_actions(submenu)
