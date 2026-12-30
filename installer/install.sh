@@ -674,7 +674,6 @@ print_final_instructions() {
     echo '  local gzml = home .. "/.config/gzml-visual-tools/hypr/"'
     echo '  dofile(gzml .. "theme.lua")'
     echo '  dofile(gzml .. "animations.lua")'
-    echo '  dofile(gzml .. "wallpaper.lua")'
     echo '  dofile(gzml .. "blur.lua")'
     echo '  dofile(gzml .. "borders.lua")'
 
