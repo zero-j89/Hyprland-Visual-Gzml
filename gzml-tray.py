@@ -518,7 +518,7 @@ hl.config({{
     def build_about_panel(self):
         frame, box = self.panel_frame("About")
         for line in [
-            "GZML 2026 v0.9.5 alpha",
+            "GZML 2026 v0.9.2 alpha",
             "GTK/AppIndicator tray + Hyprland Lua support",
             "Preset Driven Visual Tools for Hyprland",
         ]:
@@ -726,6 +726,10 @@ hl.config({{
 
         presets = self.get_preset_files(folder)
         radio_group = None
+        if title == "Animations":
+            # Hidden group member, so the menu can show no animation selected.
+            self.no_animation_item = Gtk.RadioMenuItem()
+            radio_group = self.no_animation_item
 
         if presets:
             for preset in presets:
@@ -734,9 +738,6 @@ hl.config({{
                         radio_group,
                         self.bspretty_name(preset),
                     )
-
-                    if radio_group is None:
-                        radio_group = item
 
                     if self.is_active_animation(preset):
                         item.set_active(True)
@@ -828,7 +829,7 @@ hl.config({{
         self.clear_menu(menu)
 
         lines = [
-            "GZML 2026 v0.9.5 alpha",
+            "GZML 2026 v0.9.2 alpha",
             "Git zer0-j89",
             "GTK/AppIndicator tray &",
             "Hyprland .Lua support",
@@ -888,6 +889,9 @@ hl.config({{
 
     def on_preset_clicked(self, item: Gtk.MenuItem, preset: Path):
         if preset.suffix == ".sh":
+            if preset.parent.name == "themes":
+                GZML_ANIMATION_FILE.write_text("-- Cleared by theme.\n")
+                self.mark_theme_active(preset)
             self.run_shell(f'"{preset}"')
             return
 
@@ -909,6 +913,7 @@ hl.config({{
                     copy2(preset, target)
                     if target == GZML_THEME_FILE:
                         self.clear_settings_for_theme()
+                        self.mark_theme_active(preset)
                     self.run_detached(["hyprctl", "reload"])
                     self.notify("GZML Visual Tools", f"{self.bspretty_name(preset)} loaded")
                 except Exception as e:
@@ -916,6 +921,10 @@ hl.config({{
                 return
 
         self.notify("GZML Visual Tools", f"Unsupported file: {preset.name}")
+
+    def mark_theme_active(self, preset: Path):
+        self.write_active_preset_path("Themes", preset)
+        GLib.idle_add(lambda: self.refresh_all_submenus() or False)
 
     def clear_settings_for_theme(self):
         # A full theme replaces all the individual settings.
@@ -931,6 +940,10 @@ hl.config({{
         try:
             ACTIVE_ANIMATION_FILE.parent.mkdir(parents=True, exist_ok=True)
             copy2(preset, ACTIVE_ANIMATION_FILE)
+
+            # Picking an animation turns any active theme off.
+            GZML_THEME_FILE.write_text("-- Theme disabled.\n")
+            ACTIVE_THEME_FILE.unlink(missing_ok=True)
 
             self.notify("GZML Animations", f"{name} loaded")
             self.run_detached(["hyprctl", "reload"])
