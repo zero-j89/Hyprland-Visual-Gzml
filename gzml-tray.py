@@ -43,7 +43,6 @@ ACTIVE_TOOL_FILE = STATE_DIR / "active_tool_preset"
 
 SUPPORTED_EXTENSIONS = (".sh", ".lua")
 
-# Load order in hyprland.lua: theme, animations, blur, borders.
 THEME_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/theme.lua")'
 ANIMATION_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/animations.lua")'
 BLUR_INCLUDE_LINE = 'dofile(os.getenv("HOME") .. "/.config/gzml-visual-tools/hypr/blur.lua")'
@@ -123,7 +122,6 @@ class GZMLTray:
                 path.write_text("-- Generated/managed by GZML Visual Tools.\n")
                 created_files.append(path.name)
 
-        # generated files are created silently.
         # Remember you removed logic.
 
     def write_blur_config(self, level: int):
@@ -443,10 +441,6 @@ hl.config({{
 
         active = self.read_active_preset_path(title)
 
-        # Wallpaper effects can be intentionally disabled. When no active
-        # wallpaper effect preset has been recorded yet, treat a disavbled/off
-        # preset as the active/default state so the Control Center switch
-        # reflects thjat correctly on open.
         if title == "Wallpaper Effects" and active is None:
             return self.is_disabled_preset(preset)
 
@@ -516,7 +510,7 @@ hl.config({{
     def build_about_panel(self):
         frame, box = self.panel_frame("About")
         for line in [
-            "GZML 2026 v0.9.5 alpha",
+            "GZML 2026 v0.9.6 alpha",
             "GTK/AppIndicator tray + Hyprland Lua support",
             "Preset Driven Visual Tools for Hyprland",
         ]:
@@ -563,7 +557,7 @@ hl.config({{
         self.on_preset_clicked(button, preset)
 
     def on_control_preset_switch(self, switch: Gtk.Switch, _param, title: str, preset: Path, animations: bool):
-        # Turning it OFF manually is ignored for now because these categories are single active states member berries...
+        # Turning it off manually is ignored for now because these categories are single active states member berries...
         if not switch.get_active():
             return
 
@@ -725,7 +719,6 @@ hl.config({{
         presets = self.get_preset_files(folder)
         radio_group = None
         if title == "Animations":
-            # Hidden group member, so the menu can show no animation selected.
             self.no_animation_item = Gtk.RadioMenuItem()
             radio_group = self.no_animation_item
 
@@ -827,7 +820,7 @@ hl.config({{
         self.clear_menu(menu)
 
         lines = [
-            "GZML 2026 v0.9.5 alpha",
+            "GZML 2026 v0.9.6 alpha",
             "Git zer0-j89",
             "GTK/AppIndicator tray &",
             "Hyprland .Lua support",
@@ -894,14 +887,12 @@ hl.config({{
             return
 
         if preset.suffix == ".lua":
-            # Pick the target file based on which preset folder it came from.
             targets = {
                 "animations": GZML_ANIMATION_FILE,
                 "themes": GZML_THEME_FILE,
             }
             target = targets.get(preset.parent.name)
 
-            # Wallpaper effects load through animations.lua, as originally.
             if preset.parent.name == "wallpaper-effects":
                 target = GZML_ANIMATION_FILE
 
@@ -942,7 +933,6 @@ hl.config({{
             ACTIVE_ANIMATION_FILE.parent.mkdir(parents=True, exist_ok=True)
             copy2(preset, ACTIVE_ANIMATION_FILE)
 
-            # Picking an animation turns any active theme off.
             if preset.parent.name == "animations":
                 GZML_THEME_FILE.write_text("-- Theme disabled.\n")
                 ACTIVE_THEME_FILE.unlink(missing_ok=True)
@@ -977,7 +967,6 @@ hl.config({{
 
     def apply_border_size(self, size: int):
         try:
-            # Save to borders.lua so the size survives reloads.
             self.write_border_config(size)
             self.run_detached(
                 [
