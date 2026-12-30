@@ -644,8 +644,54 @@ hl.config({{
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         path.write_text(str(value))
 
+    def add_menu_header(self, menu: Gtk.Menu):
+        header_box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=6,
+        )
+        header_box.set_margin_top(10)
+        header_box.set_margin_bottom(10)
+        header_box.set_margin_start(12)
+        header_box.set_margin_end(12)
+
+        if ICON_PATH.exists():
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    str(ICON_PATH),
+                    96,
+                    96,
+                    True,
+                )
+                logo = Gtk.Image.new_from_pixbuf(pixbuf)
+            except Exception:
+                logo = Gtk.Image.new_from_icon_name(
+                    "preferences-desktop-theme",
+                    Gtk.IconSize.DIALOG,
+                )
+        else:
+            logo = Gtk.Image.new_from_icon_name(
+                "preferences-desktop-theme",
+                Gtk.IconSize.DIALOG,
+            )
+
+        logo.set_halign(Gtk.Align.CENTER)
+        logo.set_valign(Gtk.Align.CENTER)
+        header_box.pack_start(logo, False, False, 0)
+
+        title = Gtk.Label(label="GZML Visual Tools")
+        title.set_halign(Gtk.Align.CENTER)
+        header_box.pack_start(title, False, False, 0)
+
+        header_item = Gtk.MenuItem()
+        header_item.add(header_box)
+        header_item.set_sensitive(False)
+
+        menu.append(header_item)
+        menu.append(Gtk.SeparatorMenuItem())
+
     def build_root_menu(self):
         self.clear_menu(self.root_menu)
+        self.add_menu_header(self.root_menu)
 
  #       control_center_item = Gtk.MenuItem(label="Open Control Center")
  #       control_center_item.connect("activate", self.toggle_control_center)
