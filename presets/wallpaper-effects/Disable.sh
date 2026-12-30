@@ -1,36 +1,53 @@
+```bash
 #!/usr/bin/env bash
-# Wallpaper EffectZ - Disable / Restore Original
+# Wallpaper EffectZ - Disable
+# Restores the original wallpaper.
+
+set -euo pipefail
 
 QS_DIR="$HOME/.config/quickshell-noctalia"
-IDIR="$HOME/.config/swaync/images"
+CACHE_DIR="$HOME/.cache/gzml/wallpaper-effects"
 
-focused_monitor="$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')"
-
-cache_dir="$HOME/.cache/gzml/wallpaper-effects"
-mkdir -p "$cache_dir"
-
-original_file="$cache_dir/original_${focused_monitor}.txt"
+monitor="$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name' | head -n1)"
+original_file="$CACHE_DIR/original_${monitor}.txt"
 
 if [[ ! -f "$original_file" ]]; then
-    notify-send -u normal -i "$IDIR/error.png" "Wallpaper EffectZ" "No original wallpaper found"
+    echo "ERROR: Original wallpaper backup not found."
     exit 1
 fi
 
-wallpaper_original="$(cat "$original_file")"
+original="$(cat "$original_file")"
 
-if [[ -z "$wallpaper_original" || ! -f "$wallpaper_original" ]]; then
-    notify-send -u normal -i "$IDIR/error.png" "Wallpaper EffectZ" "Original wallpaper missing"
+if [[ ! -f "$original" ]]; then
+    echo "ERROR: Original wallpaper no longer exists: $original"
     exit 1
 fi
 
-# Wallpaper handler
-# Default: Noctalia / Quickshell
-qs -p "$QS_DIR" ipc call wallpaper set "$wallpaper_original" "$focused_monitor"
+# Noctalia v5
+if command -v noctalia >/dev/null 2>&1 &&
+   noctalia msg wallpaper-set "$monitor" "$original" 2>/dev/null; then
+    backend="noctalia-v5"
 
-# AWWW users:
-# Comment the qs line above, then uncomment this:
-# awww img --outputs "$focused_monitor" "$wallpaper_original"
+# Noctalia v4
+elif command -v qs >/dev/null 2>&1 &&
+     qs -p "$QS_DIR" ipc call wallpaper set "$original" "$monitor" 2>/dev/null; then
+    backend="noctalia-v4"
 
-wallust run "$wallpaper_original" -s
+# AWWW
+elif command -v awww >/dev/null 2>&1; then
+    awww img --outputs "$monitor" "$original"
+    backend="awww"
 
-notify-send -u low -i "$IDIR/ja.png" "Wallpaper EffectZ" "Original wallpaper restored"
+else
+    echo "ERROR: No supported wallpaper backend found."
+    exit 1
+fi
+
+if command -v wallust >/dev/null 2>&1; then
+    wallust run "$original" -s
+fi
+
+rm -f "$original_file"
+
+echo "Original wallpaper restored using $backend"
+```

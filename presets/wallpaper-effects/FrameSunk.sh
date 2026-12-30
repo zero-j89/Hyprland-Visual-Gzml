@@ -1,56 +1,90 @@
 #!/usr/bin/env bash
 # Wallpaper EffectZ - Frame Sunk
+# Supports Noctalia v4, Noctalia v5, AWWW and standalone ImageMagick.
+
+set -euo pipefail
 
 QS_DIR="$HOME/.config/quickshell-noctalia"
 IDIR="$HOME/.config/swaync/images"
+CACHE_DIR="$HOME/.cache/gzml/wallpaper-effects"
 
-focused_monitor="$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')"
+mkdir -p "$CACHE_DIR"
 
-cache_dir="$HOME/.cache/gzml/wallpaper-effects"
-mkdir -p "$cache_dir"
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -u normal -i "$IDIR/ja.png" "Wallpaper EffectZ" "$1"
+    fi
+}
 
-original_file="$cache_dir/original_${focused_monitor}.txt"
-wallpaper_output="$cache_dir/frame_sunk_${focused_monitor}.png"
+backend=""
+monitor=""
 
-current_wallpaper="$(qs -p "$QS_DIR" ipc call wallpaper get "$focused_monitor" | tail -n1)"
-
-if [[ -z "$current_wallpaper" || ! -f "$current_wallpaper" ]]; then
-    notify-send -u normal -i "$IDIR/error.png" "Wallpaper EffectZ" "Could not read current wallpaper"
-    exit 1
+if command -v hyprctl >/dev/null 2>&1; then
+    monitor="$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name' | head -n1)"
 fi
 
-# Only save original if current wallpaper is NOT one of our generated effect files.
-# This prevents FrameSunk -> FrameRaised from stacking effects.
-if [[ "$current_wallpaper" != "$cache_dir/"* ]]; then
-    printf '%s\n' "$current_wallpaper" > "$original_file"
+# Noctalia v5
+if command -v noctalia >/dev/null 2>&1 && [[ -n "$monitor" ]]; then
+    if original="$(noctalia msg wallpaper-get "$monitor" 2>/dev/null)" &&
+       [[ -f "$original" ]]; then
+        backend="noctalia-v5"
+    fi
 fi
 
-if [[ ! -f "$original_file" ]]; then
-    printf '%s\n' "$current_wallpaper" > "$original_file"
+# Noctalia v4
+if [[ -z "$backend" ]] && command -v qs >/dev/null 2>&1 && [[ -n "$monitor" ]]; then
+    if original="$(qs -p "$QS_DIR" ipc call wallpaper get "$monitor" 2>/dev/null | tail -n1)" &&
+       [[ -f "$original" ]]; then
+        backend="noctalia-v4"
+    fi
 fi
-
-wallpaper_original="$(cat "$original_file")"
-
-if [[ -z "$wallpaper_original" || ! -f "$wallpaper_original" ]]; then
-    notify-send -u normal -i "$IDIR/error.png" "Wallpaper EffectZ" "Could not read original wallpaper"
-    exit 1
-fi
-
-rm -f "$wallpaper_output"
-
-magick "$wallpaper_original" -raise 150 "$wallpaper_output"
-
-if [[ ! -f "$wallpaper_output" ]]; then
-    notify-send -u normal -i "$IDIR/error.png" "Wallpaper EffectZ" "Failed to create Frame Sunk effect"
-    exit 1
-fi
-
-# Noctalia / Quickshell
-qs -p "$QS_DIR" ipc call wallpaper set "$wallpaper_output" "$focused_monitor"
 
 # AWWW
-# awww img --outputs "$focused_monitor" "$wallpaper_output"
+if [[ -z "$backend" ]] && command -v awww >/dev/null 2>&1; then
+    echo "AWWW detected, but its original wallpaper path cannot be reliably retrieved."
+    echo "Use an explicit input image with standalone mode."
+    exit 1
+fi
 
-wallust run "$wallpaper_output" -s
+# Standalone ImageMagick
+if [[ -z "$backend" ]]; then
+    if [[ $# -lt 1 || ! -f "$1" ]]; then
+        echo "Usage: FrameSunk.sh ORIGINAL_IMAGE"
+        exit 1
+    fi
+    original="$1"
+    backend="standalone"
+fi
 
-notify-send -u low -i "$IDIR/ja.png" "Wallpaper EffectZ" "Frame Sunk applied"
+original_file="$CACHE_DIR/original_${monitor:-standalone}.txt"
+output="$CACHE_DIR/frame_sunk_${monitor:-standalone}.png"
+
+if [[ "$original" != "$CACHE_DIR/"* ]]; then
+    printf '%s\n' "$original" > "$original_file"
+fi
+
+magick "$original" +raise 8 "$output"
+
+[[ -s "$output" ]] || {
+    notify "Failed to create Frame Sunk effect"
+    exit 1
+}
+
+case "$backend" in
+    noctalia-v5)
+        noctalia msg wallpaper-set "$monitor" "$output"
+        ;;
+    noctalia-v4)
+        qs -p "$QS_DIR" ipc call wallpaper set "$output" "$monitor"
+        ;;
+    standalone)
+        echo "Created: $output"
+        ;;
+esac
+
+if command -v wallust >/dev/null 2>&1; then
+    wallust run "$output" -s
+fi
+
+notify "Frame Sunk applied"
+echo "Frame Sunk applied using $backend"
