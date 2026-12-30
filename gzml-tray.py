@@ -62,9 +62,9 @@ class GZMLTray:
         self.blur_menu = Gtk.Menu()
         self.borders_menu = Gtk.Menu()
 
-        self.control_center = None
+  #     self.control_center = None
         self.blur_apply_source = None
-        self._control_center_building = False
+  #      self._control_center_building = False
 
         self.ensure_single_instance()
         self.ensure_generated_config_files()
@@ -572,7 +572,6 @@ hl.config({{
             self.show_control_center()
 
     def on_control_preset_toggled(self, button: Gtk.RadioButton, title: str, preset: Path, animations: bool):
-        # Compatibility fallback for older radio button UI.
         if not button.get_active():
             return
 
