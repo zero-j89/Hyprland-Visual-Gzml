@@ -1,5 +1,5 @@
 
-# GZML Visual Tools  - v0.9.1 alpha is LIVE!!! Run those update commands!
+# GZML Visual Tools  - v0.9.2 alpha is LIVE!!! Run those update commands!
 <img width="1006" height="575" alt="Screenshot_03-Jun_16-25-03_19526" src="https://github.com/user-attachments/assets/3a673a04-c439-414e-b151-52d87a3b3d02" />
 
 
@@ -289,7 +289,8 @@ Until an official license is chosen, please provide credit to the original proje
 > GZML Visual Tools is currently in active development.
 > Expect bugs, rough edges, and occasional breaking changes between versions.
 
-
+12/29/26 - Added Better logic for blur instead of a temporary write. Added full system theme files. Updated installer logic. 
+Fixed logic in a few areas.
 5/26/26 - Fixed animations path in gzml-tray.py had accidently left testing logic to my personal system.
 
 5/29/26 - v0.35 now live! fixed a bunch of logic + added notifications to the users terminal as checks. - Added several new animations including QuantumDrift and PopSlideNstall
