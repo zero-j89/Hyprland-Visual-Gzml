@@ -62,9 +62,9 @@ class GZMLTray:
         self.blur_menu = Gtk.Menu()
         self.borders_menu = Gtk.Menu()
 
-        self.control_center = None
+ #       self.control_center = None
         self.blur_apply_source = None
-        self._control_center_building = False
+ #       self._control_center_building = False
 
         self.ensure_single_instance()
         self.ensure_generated_config_files()
@@ -647,10 +647,10 @@ hl.config({{
     def build_root_menu(self):
         self.clear_menu(self.root_menu)
 
-        control_center_item = Gtk.MenuItem(label="Open Control Center")
-        control_center_item.connect("activate", self.toggle_control_center)
-        self.root_menu.append(control_center_item)
-        self.root_menu.append(Gtk.SeparatorMenuItem())
+ #       control_center_item = Gtk.MenuItem(label="Open Control Center")
+ #       control_center_item.connect("activate", self.toggle_control_center)
+ #       self.root_menu.append(control_center_item)
+ #       self.root_menu.append(Gtk.SeparatorMenuItem())
 
         self.root_menu.append(self.make_submenu_item("Animations", self.animation_menu))
         self.root_menu.append(self.make_submenu_item("Wallpaper Effects", self.wallpaper_menu))
