@@ -282,11 +282,23 @@ Directly in your terminal if your version doesn't match the repo header version.
 
 ***Note if installed prior to beta v0.5.5 you will need to run the original repo clone line above before the updater will work. 
 
+
 # License
 
-License selection is still pending.
+This project is licensed under the MIT License.
 
-Until an official license is chosen, please provide credit to the original project and contributors when redistributing or modifying substantial portions of the code.
+You are free to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of this software, provided that the original copyright notice and permission notice are included in all copies or substantial portions of the software.
+
+The MIT License applies to original code and materials created for this project. Third-party assets, resources, and dependencies remain subject to their respective licenses and copyright terms.
+
+See the [LICENSE](LICENSE) file for the full license text.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+
+
+
+
 
 > ⚠️ Early Release Notice
 >
