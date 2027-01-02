@@ -253,12 +253,12 @@ Status: Work In Progress
 
 ## Planned
 
-- Automatic dependency detection
-- Theme management
-- Additional wallpaper effects
-- Additional visual controls
-- Improved tray interactions
-- Better support for non-Noctalia environments
+- Automatic dependency detection -- added
+- Theme management -- added
+- Additional wallpaper effects -- added
+- Additional visual controls -- added
+- Improved tray interactions --added + w.i.p.
+- Better support for non-Noctalia environments -added
 
 ---
 <img width="2560" height="1440" alt="Screenshot_03-Jun_16-23-24_26613" src="https://github.com/user-attachments/assets/36da0435-9792-4761-bf26-78bcbee7d4f3" />
